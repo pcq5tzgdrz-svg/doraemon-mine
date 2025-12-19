@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>哆啦A夢 挖礦地圖</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont;
+    background: #f4f4f4;
+}
+header {
+    background: #007aff;
+    color: white;
+    padding: 12px;
+    text-align: center;
+    font-size: 18px;
+}
+.controls {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+}
+.controls button, .controls input {
+    flex: 1;
+    padding: 12px;
+    font-size: 16px;
+}
+#map-wrap {
+    position: relative;
+    text-align: center;
+}
+#map {
+    width: 100%;
+    touch-action: manipulation;
+}
+.marker {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    border: 2px solid white;
+}
+.menu {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background: white;
+    border-top: 1px solid #ccc;
+    display: none;
+}
+.menu button {
+    width: 100%;
+    padding: 16px;
+    font-size: 18px;
+    border: none;
+    border-bottom: 1px solid #eee;
+}
+</style>
+</head>
+
+<body>
+
+<header>⛏️ 哆啦A夢挖礦地圖</header>
+
+<div class="controls">
+    <input type="file" accept="image/*" id="upload">
+    <button onclick="exportData()">匯出</button>
+</div>
+
+<div id="map-wrap">
+    <img id="map">
+</div>
+
+<div class="menu" id="menu">
+    <button onclick="selectMineral('鐵礦', '#888')">🪨 鐵礦</button>
+    <button onclick="selectMineral('金礦', '#f4b400')">🥇 金礦</button>
+    <button onclick="selectMineral('鑽石', '#00bcd4')">💎 鑽石</button>
+    <button onclick="selectMineral('稀有礦', '#9c27b0')">✨ 稀有礦</button>
+    <button onclick="closeMenu()">取消</button>
+</div>
+
+<script>
+let markers = JSON.parse(localStorage.getItem("mineMarkers") || "[]");
+let clickPos = null;
+
+const map = document.getElementById("map");
+const wrap = document.getElementById("map-wrap");
+const menu = document.getElementById("menu");
+
+document.getElementById("upload").onchange = e => {
+    map.src = URL.createObjectURL(e.target.files[0]);
+};
+
+wrap.addEventListener("click", e => {
+    if (!map.src) return alert("請先上傳地圖");
+    const r = map.getBoundingClientRect();
+    clickPos = {
+        x: ((e.clientX - r.left) / r.width) * 100,
+        y: ((e.clientY - r.top) / r.height) * 100
+    };
+    menu.style.display = "block";
+});
+
+function selectMineral(name, color) {
+    const m = {
+        ...clickPos,
+        name,
+        color
+    };
+    markers.push(m);
+    save();
+    drawMarker(m);
+    closeMenu();
+}
+
+function drawMarker(m) {
+    const d = document.createElement("div");
+    d.className = "marker";
+    d.style.left = m.x + "%";
+    d.style.top = m.y + "%";
+    d.style.background = m.color;
+    d.title = m.name;
+    d.onclick = () => {
+        if (confirm(`刪除 ${m.name} 嗎？`)) {
+            markers = markers.filter(x => x !== m);
+            save();
+            d.remove();
+        }
+    };
+    wrap.appendChild(d);
+}
+
+function save() {
+    localStorage.setItem("mineMarkers", JSON.stringify(markers));
+}
+
+function exportData() {
+    const blob = new Blob(
+        [JSON.stringify(markers, null, 2)],
+        { type: "application/json" }
+    );
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "礦物紀錄.json";
+    a.click();
+}
+
+function closeMenu() {
+    menu.style.display = "none";
+}
+
+window.onload = () => markers.forEach(drawMarker);
+</script>
+
+</body>
+</html>
